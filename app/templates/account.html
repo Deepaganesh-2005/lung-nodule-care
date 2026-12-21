@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}My account{% endblock %}
+{% block content %}
+<a href="/dashboard">Back to dashboard</a>
+<h1 class="my-3">My account</h1>
+<div class="row g-4">
+  <div class="col-lg-5">
+    <section class="card p-4">
+      <h2 class="h5">Change password</h2>
+      <p>{{ current_user.email }}</p>
+      <form method="post" action="/account">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="old" class="form-label">Current password</label>
+        <input id="old" type="password" class="form-control mb-3" autocomplete="current-password" name="current_password" required maxlength="512">
+        <label for="new" class="form-label">New password (12 characters or more)</label>
+        <input id="new" type="password" class="form-control mb-3" autocomplete="new-password" name="new_password" required minlength="12" maxlength="512">
+        <label for="repeat" class="form-label">Repeat new password</label>
+        <input id="repeat" type="password" class="form-control mb-3" autocomplete="new-password" name="confirm_password" required minlength="12" maxlength="512">
+        <button class="btn btn-primary">Save password and sign out</button>
+        <p class="small text-secondary mt-3 mb-0">Changing your password signs you out of all sessions.</p>
+      </form>
+    </section>
+  </div>
+  <div class="col-lg-7"><section class="card p-4">
+    <h2 class="h5">Recent notifications</h2>
+    {% for entry in notices %}
+      <div class="border-top py-3"><small class="text-secondary">{{ entry.created_at.strftime('%d %b %Y · %H:%M UTC') }}</small>
+      <div>{{ entry.message }}</div></div>
+    {% else %}<p class="text-secondary mb-0">No notifications yet.</p>{% endfor %}
+  </section></div>
+</div>
+{% endblock %}

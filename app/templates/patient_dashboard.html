@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Patient dashboard{% endblock %}
+{% block content %}
+<h1 class="h3 section-title">Your care dashboard</h1><p class="text-secondary">Review your scan history, care team and appointment requests.</p>
+  
+  <div class="row g-3">
+    
+  <div class="col-lg-5">
+  <section class="card p-4 h-100">
+  <h2 class="h5 section-title">Personal and medical details</h2><p><strong>Patient number</strong> {{ patient.patient_number }}</p><p><strong>Name</strong> {{ patient.user.name }}</p><p><strong>Email</strong> {{ patient.user.email }}</p>
+      
+  <form method="post" action="/patient/profile"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label class="form-label" for="age">Age</label><input class="form-control mb-3" type="number" min="1" max="124" name="age" id="age" value="{{ patient.age or '' }}" required>
+  <label class="form-label" for="medical_details">Medical details for your care team</label><textarea class="form-control mb-3" id="medical_details" name="medical_details" rows="4" maxlength="8000">{{ patient.medical_details or '' }}</textarea><button class="btn btn-primary">Save details</button>
+  </form>
+    
+  </section></div>
+    
+  <div class="col-lg-7">
+  <section class="card p-4 h-100">
+  <h2 class="h5 section-title">Upload a CT scan</h2><p class="text-secondary">PNG, JPG or JPEG, up to 16 MB.</p>
+  <form id="analyzeForm" method="post" action="/predict" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label for="ctFile" class="form-label">CT image</label><div class="input-group upload-input-group"><input class="form-control" type="file" id="ctFile" name="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg" required><button class="btn btn-primary" type="submit">Upload and analyze</button></div>
+  </form><p class="small text-secondary mt-3">Your result includes a model score, an image comparison and review suggestions when available.</p><div id="uploadMessage" class="mt-3" aria-live="polite"></div>
+  </section></div>
+  </div>
+  
+  <section class="card p-4 mt-4" id="history">
+  <h2 class="h5 section-title">Scan history and results</h2>
+  
+  {% if scans %}
+  {% for scan in scans %}
+  <article class="border rounded p-3 mt-3"><div class="d-flex justify-content-between flex-wrap"><div><strong>{{ scan.original_filename }}</strong><div class="small text-secondary">{{ scan.created_at.strftime('%Y-%m-%d %H:%M UTC') }} · {{ scan.status }}</div></div></div>
+    
+  {% for prediction in scan.predictions %}<a class="btn btn-sm btn-outline-primary mt-2" href="{{ url_for('result_page', prediction_id=prediction.id) }}">Open full result</a>
+  <div class="row g-3 mt-1">
+  <div class="col-md-6"><p><strong>Prediction</strong> {{ prediction.predicted_class|class_label }}
+  {% if prediction.confidence is not none %} · {{ '%.2f'|format(prediction.confidence) }}% model score{% endif %}</p><p><strong>MedGemma patient guidance</strong> {{ prediction.medgemma_summary or 'Unavailable' }}</p>{% if medgemma_needs_refresh(prediction) %}<p class="small text-secondary">This scan has earlier generic suggestions. Open the full result to regenerate patient guidance from the scan.</p>{% endif %}<ul>
+  {% for item in (prediction.recommendations or []) %}<li>{{ item }}</li>{% endfor %}</ul><p class="small text-secondary mb-0">Educational AI output only. Review the full result with your doctor.</p></div>
+  <div class="col-md-6">
+  <div class="row">
+  <div class="col-6"><div class="small fw-semibold">Original scan</div><a href="{{ url_for('private_image',filename=scan.storage_key) }}"><img loading="lazy" class="scan-img rounded" src="{{ url_for('private_image',filename=scan.storage_key) }}" alt="Original CT scan"></a></div>
+  <div class="col-6"><div class="small fw-semibold">Grad-CAM</div>
+  {% if prediction.gradcam_storage_key %}<a href="{{ url_for('private_image',filename=prediction.gradcam_storage_key) }}"><img loading="lazy" class="scan-img rounded" src="{{ url_for('private_image',filename=prediction.gradcam_storage_key) }}" alt="Grad-CAM overlay"></a>{% endif %}</div></div></div></div>
+      
+  {% for feedback in prediction.feedback %}<div class="alert alert-light border mt-3 mb-0"><strong>Doctor feedback · {{ feedback.doctor.user.name }}</strong>
+  {% if feedback.clinical_comments %}<p class="mb-1">{{ feedback.clinical_comments }}</p>{% endif %}
+  {% if feedback.final_feedback %}<p class="mb-0"><strong>Final feedback</strong> {{ feedback.final_feedback }}</p>{% endif %}</div>{% endfor %}
+    {% endfor %}
+  </article>{% endfor %}{% else %}<p class="text-secondary mb-0">No scans have been submitted.</p>{% endif %}
+  
+  </section>
+  
+  <div class="row g-3 mt-1">
+    
+  <div class="col-lg-5">
+  <section class="card p-4">
+  <h2 class="h5 section-title">Request an appointment</h2>
+  {% if doctors %}
+  <form method="post" action="/appointments"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label class="form-label">Assigned doctor</label><select class="form-select mb-2" name="doctor_id" aria-label="Doctor" required>
+  {% for doctor in doctors %}<option value="{{ doctor.id }}">{{ doctor.user.name }}
+  {% if doctor.specialty %} · {{ doctor.specialty }}{% endif %}</option>{% endfor %}</select>
+  <label class="form-label">Date and time (UTC)</label><input class="form-control mb-2" type="datetime-local" name="starts_at" aria-label="Date and time in UTC" required>
+  <label class="form-label">Reason</label><textarea class="form-control mb-3" name="reason" aria-label="Reason" maxlength="500" required></textarea><button class="btn btn-primary">Request appointment</button>
+  </form>{% else %}<p class="text-secondary">A doctor must be assigned to your account before booking.</p>{% endif %}
+  </section></div>
+    
+  <div class="col-lg-7">
+  <section class="card p-4">
+  <h2 class="h5 section-title">Appointments</h2>
+  {% if appointments %}
+  {% for appointment in appointments %}<div class="border-bottom py-3"><div class="d-flex justify-content-between flex-wrap gap-2"><strong>{{ appointment.doctor.user.name }}</strong><span class="badge text-bg-secondary">{{ appointment.status }}</span></div><div>{{ appointment.starts_at.strftime('%Y-%m-%d %H:%M UTC') }} · {{ appointment.reason }}</div>
+  {% if appointment.status=='Reschedule Requested' %}<p class="mb-1 mt-2">Proposed {{ appointment.proposed_starts_at.strftime('%Y-%m-%d %H:%M UTC') }} · {{ appointment.reschedule_reason }}</p>
+  <form method="post" action="/appointments/{{ appointment.id }}/confirm-reschedule" class="d-inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-success">Confirm proposed time</button>
+  </form>{% endif %}
+  {% if appointment.status in ['Pending','Approved','Reschedule Requested'] %}
+  <form method="post" action="/appointments/{{ appointment.id }}/cancel" class="d-inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-danger">Cancel</button>
+  </form>{% endif %}</div>{% endfor %}{% else %}<p class="text-secondary mb-0">No appointments yet.</p>{% endif %}
+  </section></div>
+  </div>
+{% endblock %}

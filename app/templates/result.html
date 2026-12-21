@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Scan review{% endblock %}
+{% block content %}
+<a href="/dashboard#history">Back to scan history</a>
+<div class="result-title">
+  <div><p class="kicker">Scan review</p><h1>{{ scan.original_filename }}</h1>
+    <p class="text-secondary">{{ scan.created_at.strftime('%d %b %Y · %H:%M UTC') }}</p></div>
+  <div class="score"><strong>{{ 'Lung Nodule Detected' if prediction.predicted_class == 'Lung_Nodule' else 'No nodule predicted' if prediction.predicted_class == 'Healthy' else 'Pending' }}</strong>
+    {% if prediction.confidence is not none %}<span>{{ '%.2f'|format(prediction.confidence) }}% model score</span>{% endif %}
+  </div>
+</div>
+<p class="note">This score measures the model’s confidence. It does not tell you the probability of disease.</p>
+<section class="card p-4 mb-4">
+  <h2 class="h5">Image comparison</h2>
+  <div class="row g-3 mt-0">
+  {% for label, key in [('Original CT scan',scan.storage_key),('Grad-CAM overlay',prediction.gradcam_storage_key)] %}
+    <figure class="col-md-6"><figcaption>{{ label }}</figcaption>
+    {% if key %}<a href="{{ url_for('private_image',filename=key) }}"><img class="review-img" src="{{ url_for('private_image',filename=key) }}" alt="{{ label }}"></a>{% else %}Image unavailable{% endif %}</figure>
+  {% endfor %}
+  </div>
+  <p class="text-secondary mb-0">Grad-CAM highlights areas that influenced the model. A highlight cannot confirm a nodule.</p>
+</section>
+<section class="card p-4 mb-4">
+  <h2 class="h5">MedGemma patient guidance</h2>
+  <p class="text-secondary small">Generated from the uploaded image, model result, and the age or medical details you provided. Your image and these details are processed by the local MedGemma service.</p>
+  <p>{{ prediction.medgemma_summary or 'No summary was saved for this scan.' }}</p>
+  <ol>{% for item in prediction.recommendations or [] %}<li>{{ item }}</li>{% endfor %}</ol>
+  <p class="note mb-0">This AI guidance is educational and may be wrong. It is not a diagnosis or treatment plan. Please review the full scan with a qualified doctor, who makes the final medical decision.</p>
+  {% if prediction.medgemma_status != 'generated' or medgemma_needs_refresh %}
+    <form method="post" action="{{ url_for('retry_recommendations', prediction_id=prediction.id) }}" data-pending>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-outline-primary">{{ 'Generate patient guidance' if medgemma_needs_refresh else 'Retry patient guidance' }}</button>
+    </form>
+  {% endif %}
+</section>
+<section class="card p-4">
+  <h2 class="h5">Doctor feedback</h2>
+  {% for f in prediction.feedback %}<strong>{{ f.doctor.user.name }}</strong>
+    <p>{{ f.clinical_comments or '' }}</p><p>{{ f.final_feedback or '' }}</p>
+  {% else %}<p class="text-secondary mb-0">No doctor feedback yet.</p>{% endfor %}
+</section>
+{% endblock %}

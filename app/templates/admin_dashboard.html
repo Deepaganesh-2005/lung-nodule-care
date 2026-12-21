@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Administration{% endblock %}
+{% block content %}
+<h1 class="h3 section-title">Hospital administration</h1><p class="text-secondary">Manage accounts and assignments, review appointments and inspect recent activity.</p>
+
+  <section class="card p-4 mb-4">
+  <h2 class="h5 section-title">Create doctor account</h2>
+  <form method="post" action="/admin/doctors" class="row g-2 align-items-end doctor-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="col-md"><input class="form-control" name="name" aria-label="Full name" placeholder="Full name" required></div>
+  <div class="col-md"><input class="form-control" type="email" name="email" aria-label="Email" placeholder="Email" required></div>
+  <div class="col-md-2"><input class="form-control" name="specialty" aria-label="Specialty" placeholder="Specialty"></div>
+  <div class="col-md"><input class="form-control" type="password" name="password" minlength="12" aria-label="Temporary password" placeholder="Temporary password" required></div>
+  <div class="col-md-auto"><button class="btn btn-primary">Create</button></div>
+  </form><p class="small text-secondary mt-2 mb-0">New doctor accounts remain disabled until approved.</p>
+  </section>
+
+  <div class="row g-4">
+  <div class="col-lg-6">
+  <section class="card p-4 h-100">
+  <h2 class="h5 section-title">Doctors</h2>
+  {% for doctor in doctors %}<div class="border-top py-3"><div class="d-flex justify-content-between flex-wrap gap-2"><div><strong>{{ doctor.user.name }}</strong><div>{{ doctor.user.email }} · {{ doctor.specialty or 'Specialty not set' }}</div><small>{{ doctor.approval_status }} · {{ 'Active' if doctor.user.is_active else 'Disabled' }}</small></div>
+  {% if doctor.approval_status!='Approved' %}
+  <form method="post" action="/admin/doctors/{{ doctor.id }}/approve"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-success">Approve</button>
+  </form>{% endif %}</div></div>{% else %}<p class="text-secondary">No doctor accounts.</p>{% endfor %}
+  </section></div>
+
+  <div class="col-lg-6">
+  <section class="card p-4 h-100">
+  <h2 class="h5 section-title">Assign doctor to patient</h2>
+  <form method="post" action="/admin/assignments"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label class="form-label">Patient</label><select class="form-select mb-2" name="patient_id" aria-label="Patient" required>
+  {% for patient in patients if patient.user.is_active %}<option value="{{ patient.id }}">{{ patient.user.name }} · {{ patient.patient_number }}</option>{% endfor %}</select>
+  <label class="form-label">Approved doctor</label><select class="form-select mb-3" name="doctor_id" aria-label="Doctor" required>
+  {% for doctor in doctors if doctor.approval_status=='Approved' and doctor.user.is_active %}<option value="{{ doctor.id }}">{{ doctor.user.name }} · {{ doctor.specialty or 'Doctor' }}</option>{% endfor %}</select><button class="btn btn-primary">Assign</button>
+  </form>
+  </section></div></div>
+
+  <section class="card p-4 mt-4">
+  <h2 class="h5 section-title">Patient accounts and details</h2><div class="table-responsive">
+  <table class="table"><thead><tr><th>Patient</th><th>Patient number</th><th>Age</th><th>Assigned doctors</th><th>Status</th><th>Action</th></tr></thead><tbody>
+  {% for patient in patients %}<tr><td>{{ patient.user.name }}<br><small>{{ patient.user.email }}</small></td><td>{{ patient.patient_number }}</td><td>{{ patient.age or '—' }}</td><td>
+  {% for link in patient.doctor_links %}{{ link.doctor.user.name }}
+  <form method="post" action="/admin/assignments/{{ link.id }}/remove">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-secondary">Unassign</button>
+  </form>{% else %}Unassigned{% endfor %}</td><td>{{ 'Active' if patient.user.is_active else 'Disabled' }}</td><td>
+  {% if patient.user.is_active %}
+  <form method="post" action="/admin/users/{{ patient.user.id }}/disable"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-danger">Disable</button>
+  </form>{% endif %}</td></tr>{% else %}<tr><td colspan="6">No patient accounts.</td></tr>{% endfor %}</tbody></table></div>
+  </section>
+
+  <section class="card p-4 mt-4">
+  <h2 class="h5 section-title">All accounts</h2><div class="table-responsive">
+  <table class="table"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr></thead><tbody>
+  {% for user in users %}<tr><td>{{ user.name }}</td><td>{{ user.email }}</td><td>{{ user.role }}</td><td>{{ 'Active' if user.is_active else 'Disabled' }}</td><td>
+  {% if user.id!=current_user.id and user.is_active %}
+  <form method="post" action="/admin/users/{{ user.id }}/disable"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-danger">Disable</button>
+  </form>{% elif not user.is_active and (user.role != 'doctor' or user.doctor.approval_status == 'Approved') %}
+  <form method="post" action="/admin/users/{{ user.id }}/enable">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-primary">Enable</button>
+  </form>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+  </section>
+
+  <section class="card p-4 mt-4">
+  <h2 class="h5 section-title">Appointment report</h2><div class="table-responsive">
+  <table class="table"><thead><tr><th>Patient</th><th>Doctor</th><th>Time</th><th>Status</th><th>Reason / reschedule</th></tr></thead><tbody>
+  {% for appointment in appointments %}<tr><td>{{ appointment.patient.user.name }}</td><td>{{ appointment.doctor.user.name }}</td><td>{{ appointment.starts_at.strftime('%Y-%m-%d %H:%M UTC') }}</td><td>{{ appointment.status }}</td><td>{{ appointment.reason }}
+  {% if appointment.reschedule_reason %}<br>Reschedule: {{ appointment.reschedule_reason }}{% endif %}</td></tr>{% else %}<tr><td colspan="5">No appointment records.</td></tr>{% endfor %}</tbody></table></div>
+  </section>
+
+  <section class="card p-4 mt-4">
+  <h2 class="h5 section-title">Recent audit log</h2><div class="table-responsive">
+  <table class="table"><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Target</th></tr></thead><tbody>
+  {% for item in audits %}<tr><td>{{ item.created_at.strftime('%Y-%m-%d %H:%M UTC') }}</td><td>{{ item.actor.name if item.actor else 'System' }}</td><td>{{ item.action }}</td><td>{{ item.target_type or '' }} {{ item.target_id or '' }}</td></tr>{% else %}<tr><td colspan="4">No audit events.</td></tr>{% endfor %}</tbody></table></div>
+  </section>
+{% endblock %}

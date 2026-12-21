@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MedGemma AI Diagnostic Portal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        body {
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            background-color: #030e17;
+            background-image: linear-gradient(to right, rgba(3, 14, 23, 0.98) 35%, rgba(3, 14, 23, 0.4) 65%, rgba(3, 14, 23, 0.85) 100%), 
+                              url('https://www.ddw-online.com/wp-content/uploads/2022/03/lungs.jpg');
+            background-size: cover;
+            background-position: 92% center;
+            background-repeat: no-repeat;
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            width: 100%;
+            padding: 24px 48px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 20px;
+            font-weight: 800;
+            color: #38bdf8;
+            text-decoration: none;
+            letter-spacing: 0.5px;
+        }
+
+        @keyframes breathe {
+            0%, 100% {
+                transform: scale(1);
+                filter: drop-shadow(0 0 5px rgba(56, 189, 248, 0.3));
+            }
+            50% {
+                transform: scale(1.12);
+                filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.8));
+            }
+        }
+
+        .brand-icon {
+            width: 36px;
+            height: 36px;
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #38bdf8;
+            animation: breathe 3s ease-in-out infinite;
+        }
+
+        .btn-login {
+            background: linear-gradient(135deg, #0284c7, #38bdf8);
+            color: #ffffff;
+            text-decoration: none;
+            padding: 10px 24px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(56, 189, 248, 0.3);
+        }
+
+        .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(56, 189, 248, 0.5);
+        }
+
+        .hero-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            padding: 0 6%;
+            z-index: 5;
+        }
+
+        .content-wrapper {
+            max-width: 520px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(56, 189, 248, 0.15);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            color: #38bdf8;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 6px 14px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .hero-title {
+            font-size: 42px;
+            font-weight: 800;
+            line-height: 1.2;
+            color: #ffffff;
+            margin-bottom: 16px;
+        }
+
+        .hero-title span {
+            background: linear-gradient(135deg, #38bdf8, #2dd4bf);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero-description {
+            font-size: 15px;
+            color: #94a3b8;
+            line-height: 1.6;
+            margin-bottom: 28px;
+        }
+
+        .btn-cta {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #0284c7, #38bdf8);
+            color: #ffffff;
+            border: none;
+            padding: 14px 32px;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(56, 189, 248, 0.3);
+        }
+
+        .btn-cta:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(56, 189, 248, 0.5);
+        }
+
+        /* MODAL POPUP STYLES */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(3, 14, 23, 0.8);
+            backdrop-filter: blur(12px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .auth-card {
+            background: rgba(6, 25, 38, 0.95);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            padding: 40px 36px;
+            border-radius: 24px;
+            width: 400px;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6);
+            position: relative;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 18px;
+            right: 22px;
+            background: rgba(255, 255, 255, 0.05);
+            border: none;
+            color: #94a3b8;
+            font-size: 20px;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .auth-card h2 {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 24px;
+            color: #f8fafc;
+            text-align: center;
+        }
+
+        .input-group {
+            margin-bottom: 18px;
+            text-align: left;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #cbd5e1;
+            margin-bottom: 8px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px 16px;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: #fff;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #0284c7, #38bdf8);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-weight: 700;
+            font-size: 15px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .toggle-text {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 13px;
+            color: #94a3b8;
+        }
+
+        .toggle-text a {
+            color: #38bdf8;
+            text-decoration: none;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <a href="/" class="logo">
+        <div class="brand-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2v6"></path>
+                <path d="M9 4h6"></path>
+                <path d="M9 8C5 8 3 10 3 14c0 3.5 2 7 6 8 1-.5 2-2 3-5"></path>
+                <path d="M15 8c4 0 6 2 6 6 0 3.5-2 7-6 8-1-.5-2-2-3-5"></path>
+                <path d="M12 8c0 4-.5 8-2 11"></path>
+                <path d="M12 8c0 4 .5 8 2 11"></path>
+            </svg>
+        </div>
+        MedGemma AI
+    </a>
+        <button class="btn-login" onclick="openModal()">Login</button>
+    </header>
+
+    <div class="hero-container">
+        <div class="content-wrapper">
+            <div class="badge">✨ Next-Gen AI Healthcare</div>
+            <h1 class="hero-title">
+                Advanced AI <span>Pulmonary</span> Diagnostic System
+            </h1>
+            <p class="hero-description">
+                Instant lung nodule identification using ResNet50 deep learning, precise Grad-CAM heatmap visualization, and automated MedGemma clinical recommendations.
+            </p>
+            <button class="btn-cta" onclick="openModal()">Get Started Now →</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="auth-card">
+            <button class="close-btn" onclick="closeModal()">&times;</button>
+    
+            <form id="loginForm">
+                <h2>Welcome Back</h2>
+                <div class="input-group">
+                    <label for="loginMail">Mail ID</label>
+                    <input type="email" id="loginMail" placeholder="name@example.com" required>
+                </div>
+                <div class="input-group">
+                    <label for="loginPassword">Password</label>
+                    <input type="password" id="loginPassword" placeholder="••••••••" required>
+                </div>
+                <button type="submit" class="submit-btn">Login</button>
+                <div class="toggle-text">
+                    Don't have an account? <a onclick="toggleForm('register')">Register here</a>
+                </div>
+            </form>
+
+       
+            <form id="registerForm" class="hidden">
+                <h2>Create Account</h2>
+                <div class="input-group">
+                    <label for="regName">Name</label>
+                    <input type="text" id="regName" placeholder="John Doe" required>
+                </div>
+                <div class="input-group">
+                    <label for="regMail">Mail ID</label>
+                    <input type="email" id="regMail" placeholder="name@example.com" required>
+                </div>
+                <div class="input-group">
+                    <label for="regPassword">Password</label>
+                    <input type="password" id="regPassword" placeholder="••••••••" required>
+                </div>
+                <div class="input-group">
+                    <label for="regAge">Age</label>
+                    <input type="number" id="regAge" placeholder="25" min="1" max="120" required>
+                </div>
+                <button type="submit" class="submit-btn">Register</button>
+                <div class="toggle-text">
+                    Already registered? <a onclick="toggleForm('login')">Login here</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+    function openModal() {
+        document.getElementById('modalOverlay').classList.add('active');
+    }
+
+    function closeModal() {
+        document.getElementById('modalOverlay').classList.remove('active');
+    }
+
+    function toggleForm(formType) {
+        const loginForm = document.getElementById('loginForm');
+        const registerForm = document.getElementById('registerForm');
+
+        if (formType === 'register') {
+            loginForm.classList.add('hidden');
+            registerForm.classList.remove('hidden');
+        } else {
+            registerForm.classList.add('hidden');
+            loginForm.classList.remove('hidden');
+        }
+    }
+
+    document.getElementById('registerForm').addEventListener('submit', async function(event) {
+        event.preventDefault();
+
+        const name = document.getElementById('regName').value;
+        const email = document.getElementById('regMail').value;
+        const password = document.getElementById('regPassword').value;
+        const age = document.getElementById('regAge').value;
+
+        try {
+            const response = await fetch('/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, email, password, age })
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                alert("Registration Successful in DB! Please Login now.");
+                this.reset();
+                toggleForm('login');
+            } else {
+                alert("Error: " + data.message);
+            }
+        } catch (err) {
+            alert("Server Error! Make sure Flask is running.");
+        }
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', async function(event) {
+        event.preventDefault();
+
+        const email = document.getElementById('loginMail').value;
+        const password = document.getElementById('loginPassword').value;
+
+        try {
+            const response = await fetch('/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                alert("Login Successful!");
+                window.location.href = "/dashboard";
+            } else {
+                alert("Login Failed: " + data.message);
+            }
+        } catch (err) {
+            alert("Server Error! Make sure Flask is running.");
+        }
+    });
+
+    window.onclick = function(event) {
+        const modal = document.getElementById('modalOverlay');
+        if (event.target === modal) {
+            closeModal();
+        }
+    }
+    </script>
+</body>
+</html>

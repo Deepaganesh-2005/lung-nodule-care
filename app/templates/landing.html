@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<div class="access">
+  <section class="intro">
+    <svg viewBox="0 0 160 122" width="142" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3">
+      <path fill="#c9e8e4" d="M64 25C53 18 39 32 30 45S10 88 14 104s23 3 36-1 17-6 18-20 3-53-4-58ZM96 25c11-7 25 7 34 20s20 43 16 59-23 3-36-1-17-6-18-20-3-53 4-58Z"/>
+      <path d="M75 5v35L48 63m37-58v35l27 23M80 50 56 70l-4 15m28-35 24 20 4 15M49 62l-12 1m7 5-5 12m72-18 12 1m-7 5 5 12M76 14h8m-8 8h8m-8 8h8"/>
+    </svg>
+    <p class="kicker">Pulmonary imaging</p>
+    <h1>CT scan review and follow-up</h1>
+    <p>Review your scans, read your doctor’s feedback and manage appointments in one place.</p>
+  </section>
+  <section class="access-form">
+    {% if current_user.is_authenticated %}
+      <h2>Welcome back</h2><a class="btn btn-primary" href="/dashboard">Open dashboard</a>
+    {% else %}
+    <form id="loginForm" action="/login" method="post" data-auth>
+      <h2>Sign in</h2><p class="text-secondary">Use your patient, doctor or administrator account.</p>
+      <label>Email address<input id="loginMail" class="form-control" name="email" type="email" required maxlength="320" autocomplete="username"></label>
+      <label>Password<input id="loginPassword" class="form-control" name="password" type="password" required maxlength="512" autocomplete="current-password"></label>
+      <button class="btn btn-primary w-100">Sign in</button>
+      <p class="switch">New patient? <button type="button" data-switch="registerForm">Create an account</button></p>
+    </form>
+    <form id="registerForm" action="/register" method="post" data-auth hidden>
+      <h2>Patient registration</h2>
+      <label>Full name<input class="form-control" name="name" required minlength="2" maxlength="160" autocomplete="name"></label>
+      <label>Age<input class="form-control" name="age" type="number" required min="1" max="124"></label>
+      <label>Email address<input class="form-control" name="email" type="email" required maxlength="320" autocomplete="email"></label>
+      <label>Password <small>(at least 10 characters)</small><input class="form-control" name="password" type="password" required minlength="10" maxlength="512" autocomplete="new-password"></label>
+      <button class="btn btn-primary w-100">Register</button>
+      <p class="switch">Already registered? <button type="button" data-switch="loginForm">Sign in</button></p>
+    </form>
+    <p id="authMessage" role="status" hidden></p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

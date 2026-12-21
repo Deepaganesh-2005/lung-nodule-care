@@ -1,0 +1,4 @@
+{% extends "base.html" %}
+{% block title %}Request failed{% endblock %}
+{% block content %}<section class="card p-4"><h1 class="h4">Request failed</h1>
+<p>{{ message }}</p><a href="{{ '/dashboard' if current_user.is_authenticated else '/' }}">Return to the portal</a></section>{% endblock %}

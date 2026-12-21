@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="csrf-token" content="{{ csrf_token() }}">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}Portal{% endblock %} | Lung Nodule Care</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/hospital-mark.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}">
+  <script defer src="{{ url_for('static', filename='portal.js') }}"></script>
+</head>
+<body>
+<header class="mast"><div class="container shell">
+  <a class="brand" href="{{ '/dashboard' if current_user.is_authenticated else '/' }}"><img width="34" height="34" alt="" src="/static/images/hospital-mark.svg"> Lung Nodule Care</a>
+  {% if current_user.is_authenticated %}
+    <span class="identity">{{ current_user.name }} <span>· {{ current_user.role|title }}</span> <a href="/account" class="link-light">Account</a></span>
+    <form method="post" action="/logout"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="return_home" value="1"><button class="btn btn-outline-light btn-sm">Log out</button></form>
+  {% else %}<span class="context">Patient &amp; staff portal</span>{% endif %}
+</div></header>
+<main class="container py-4">
+  {% with messages=get_flashed_messages(with_categories=true) %}
+    {% for category,message in messages %}<div role="status" class="alert {{ 'alert-success' if category=='success' else 'alert-warning' }}">{{ message }}</div>{% endfor %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="container"><strong>Academic prototype.</strong> AI output can be incorrect. A qualified doctor must review the original scan and make the final medical decision.</footer>
+</body>
+</html>

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Doctor dashboard{% endblock %}
+{% block content %}
+<h1 class="h3 section-title">Doctor dashboard</h1><p class="text-secondary">Assigned patient records, scan reviews and appointment requests.</p>
+
+  <section class="card p-4 mb-4">
+  <h2 class="h5 section-title">Appointment requests and schedule</h2>
+  {% if appointments %}
+  {% for a in appointments %}
+  <article class="border rounded p-3 mt-3"><div class="d-flex justify-content-between flex-wrap gap-2"><strong>{{ a.patient.user.name }} · {{ a.starts_at.strftime('%Y-%m-%d %H:%M UTC') }}</strong><span class="badge text-bg-secondary">{{ a.status }}</span></div><p class="mb-2">{{ a.reason }}</p><div class="d-flex flex-wrap gap-2">
+  {% if a.status=='Pending' %}
+  <form method="post" action="/doctor/appointments/{{ a.id }}/action"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="approve"><button class="btn btn-sm btn-success">Approve</button>
+  </form>
+  <form method="post" action="/doctor/appointments/{{ a.id }}/action"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="reject"><button class="btn btn-sm btn-outline-danger">Reject</button>
+  </form>{% endif %}
+  {% if a.status in ['Pending','Approved'] %}
+  <form class="propose" method="post" action="/doctor/appointments/{{ a.id }}/action"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="reschedule"><span class="small fw-semibold">Propose a new time (UTC)</span><input class="form-control form-control-sm" type="datetime-local" name="new_datetime" required aria-label="Proposed date and time in UTC" title="Proposed time in UTC"><input class="form-control form-control-sm" name="reschedule_reason" maxlength="1000" aria-label="Reason for rescheduling" placeholder="Reason for rescheduling" required minlength="3"><button class="btn btn-sm btn-outline-primary">Request reschedule</button>
+  </form>{% endif %}
+  {% if a.status=='Approved' %}
+  <form method="post" action="/doctor/appointments/{{ a.id }}/action"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="complete"><button class="btn btn-sm btn-primary">Mark completed</button>
+  </form>{% endif %}
+  {% if a.status=='Reschedule Requested' %}
+  <form method="post" action="/doctor/appointments/{{ a.id }}/action"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="reject"><button class="btn btn-sm btn-outline-danger">Reject proposal</button>
+  </form><span class="small">Proposed {{ a.proposed_starts_at.strftime('%Y-%m-%d %H:%M UTC') }} · {{ a.reschedule_reason }}</span>{% endif %}</div>
+  </article>{% endfor %}{% else %}<p class="text-secondary">No appointment requests.</p>{% endif %}
+  </section>
+
+  <section class="card p-4">
+  <h2 class="h5 section-title">Assigned patients and scan history</h2>
+  {% if patients %}
+  {% for patient in patients %}
+  <article class="border rounded p-3 mt-3">
+  <h3 class="h6">{{ patient.user.name }} · {{ patient.patient_number }}</h3><p><strong>Age</strong> {{ patient.age or 'Not provided' }} · <strong>Email</strong> {{ patient.user.email }}</p><p><strong>Medical details</strong><br>{{ patient.medical_details or 'No medical details provided.' }}</p><h4 class="h6 mt-3">Scan history</h4>
+  {% for scan in patient.scans %}<div class="border-top py-3"><p class="mb-2"><strong>{{ scan.original_filename }}</strong> · {{ scan.created_at.strftime('%Y-%m-%d %H:%M UTC') }}</p>
+  {% for pred in scan.predictions %}
+  <div class="row g-3">
+  <div class="col-md-6"><p><strong>Prediction</strong> {{ pred.predicted_class|class_label }} · {{ '%.2f'|format(pred.confidence or 0) }}% model score</p><p><strong>MedGemma patient guidance</strong> {{ pred.medgemma_summary or 'Unavailable' }}</p>{% if medgemma_needs_refresh(pred) %}<p class="small text-secondary">Earlier generic guidance; patient can regenerate it from the full result page.</p>{% endif %}<p class="small text-secondary">AI-generated educational text; independently review the scan and make clinical decisions using your professional judgment.</p><ul>
+  {% for item in (pred.recommendations or []) %}<li>{{ item }}</li>{% endfor %}</ul>
+  <form method="post" action="/doctor/predictions/{{ pred.id }}/feedback"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label class="form-label">Clinical comments</label><textarea class="form-control mb-2" name="clinical_comments" maxlength="8000" aria-label="Clinical comments" rows="2"></textarea>
+  <label class="form-label">Final feedback for patient</label><textarea class="form-control mb-2" name="final_feedback" maxlength="8000" aria-label="Final feedback for patient" rows="2"></textarea><button class="btn btn-sm btn-primary">Save feedback</button>
+  </form>
+  {% for fb in pred.feedback %}<div class="alert alert-light border mt-2"><strong>Previous doctor feedback</strong><p>{{ fb.clinical_comments or '' }}</p><p>{{ fb.final_feedback or '' }}</p></div>{% endfor %}</div>
+  <div class="col-md-6">
+  <div class="row">
+  <div class="col-6"><small>Original</small><img loading="lazy" class="scan-img rounded" src="{{ url_for('private_image',filename=scan.storage_key) }}" alt="Patient CT scan"></div>
+  <div class="col-6"><small>Grad-CAM</small>
+  {% if pred.gradcam_storage_key %}<img loading="lazy" class="scan-img rounded" src="{{ url_for('private_image',filename=pred.gradcam_storage_key) }}" alt="Grad-CAM overlay">{% endif %}</div></div></div></div>{% endfor %}</div>{% else %}<p class="text-secondary">No scans yet.</p>{% endfor %}
+  </article>{% endfor %}{% else %}<p class="text-secondary">No patients assigned.</p>{% endif %}
+  </section>
+<p class="small text-secondary mt-3">AI outputs are decision support. Record clinical conclusions in doctor feedback.</p>
+{% endblock %}

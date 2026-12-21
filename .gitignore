@@ -1,0 +1,19 @@
+__pycache__/
+*.py[cod]
+.env*
+.venv/
+*.db*
+*.sqlite*
+*.rar
+.claudio/
+static/uploads/
+instance/private_storage/
+instance/*.db
+.env
+Lung_CT_Class_Dataset/
+Lung_Nodule_Dataset/
+Training Code/
+instance/
+.runtime/
+backups/
+work_day5_db_error.txt
